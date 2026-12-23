@@ -98,6 +98,7 @@ footer p { max-width: 74ch; }
   .sites .drag { height: 58svh; }
   .ticketed .sites { padding-top: 5.2rem; align-items: flex-start; }
   .step p { margin-top: 1em; }
+  .still .sites { background-position: 50% 5rem; background-size: auto 46svh; }
   #list label { font-size: clamp(28px, 7.6vw, 90px); line-height: 1.22; }
   #pins { font-size: 16px; }
   .ticket { grid-template-columns: 1fr; aspect-ratio: auto; }
@@ -114,7 +115,9 @@ footer p { max-width: 74ch; }
 .still .flight { height: auto; background: #000 url(/stills/flight.webp) 50% 50% / cover; }
 .still .flight .pin { position: static; height: auto; }
 .still .say { position: static; opacity: 1 !important; visibility: visible !important; min-height: 60svh; }
+.still .bar { position: absolute; }
 .still .earth { height: auto; }
+.still .sites { background: #000 url(/stills/near-side.webp) 92% 50% / auto min(92%, 100svh) no-repeat; }
 .still .still-img { display: block; width: 100%; height: 100svh; object-fit: cover; object-position: 47% 55%; }
 .still .ticket { grid-template-columns: 1fr; aspect-ratio: auto; }
 .still .ticket canvas { display: none; }

@@ -21,5 +21,6 @@ const take = async (view, w, h) => {
 const base = { tilt: 0, az: 0, fov: 30, sx: 0, sy: 0, exposure: 2.5, land: 0 }
 await (await take({ ...base, lon: -10, lat: 11.5, alt: 1.82, sx: 0.21, sy: -0.03 }, 2560, 1440)).webp({ quality: 84 }).toFile('public/stills/hero.webp')
 await (await take({ ...base, lon: -20, lat: 3.6, alt: 0.06, tilt: 64, az: -2, fov: 42, exposure: 4.6, land: 1 }, 2560, 1440)).webp({ quality: 80 }).toFile('public/stills/flight.webp')
+await (await take({ ...base, lon: 5, lat: 5, alt: 2.9, exposure: 2 }, 1440, 1440)).webp({ quality: 84 }).toFile('public/stills/near-side.webp')
 await (await take({ ...base, lon: 5, lat: 5, alt: 3.0 }, 1440, 1440)).trim().resize(192, 192, { fit: 'contain', background: '#000' }).png({ palette: true }).toFile('public/icon.png')
 await b.close()

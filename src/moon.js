@@ -174,7 +174,7 @@ export class Moon {
   }
   async loadEarth() {
     const need = Math.max(innerWidth, innerHeight * 1.5) * devicePixelRatio * 1.06, max = this.renderer.capabilities.maxTextureSize
-    const w = [1600, 2560, 3840, 5568].filter((x) => x <= max).find((x, i, a) => x >= need || i === a.length - 1)
+    const w = [1600, 2560, 3840, 5568].filter((x) => x <= max && (this.tier !== 'light' || x <= 3840)).find((x, i, a) => x >= need || i === a.length - 1)
     const t = new THREE.Texture(await bitmap(`/photo/earthset-${w}.webp`))
     t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true
     this.earthU = { map: { value: t }, size: { value: new THREE.Vector2() }, crop: { value: new THREE.Vector4() }, rise: { value: 0 }, ground: { value: 0 } }

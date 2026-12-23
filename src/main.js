@@ -16,7 +16,11 @@ const mix = (a, b, t) => a + (b - a) * t
 const ease = (t) => t * t * (3 - 2 * t)
 
 let moon = null
-try { moon = new Moon(canvas) } catch { root.classList.add('still') }
+const probe = document.createElement('canvas').getContext('webgl2')
+if (probe) {
+  probe.getExtension('WEBGL_lose_context')?.loseContext()
+  try { moon = new Moon(canvas) } catch { root.classList.add('still') }
+} else root.classList.add('still')
 
 // ---------- camera path ----------
 // Keys: p, then longitude, latitude, altitude in lunar radii, tilt from straight down, heading, field of view.
@@ -138,7 +142,7 @@ if (!calm) {
   gsap.ticker.lagSmoothing(0)
 }
 const says = $$('.flight .say')
-const span = [[0.12, 0.3], [0.42, 0.6], [0.65, 0.8], [0.86, 0.975]]
+const span = [[0.1, 0.255], [0.42, 0.6], [0.65, 0.8], [0.86, 0.975]]
 const stops = [0, 0.2, 0.5, 0.75, 1]                 // with reduced motion the flight is a set of stills
 function words(p) {
   says.forEach((el, i) => {
@@ -153,12 +157,12 @@ track('.earth', 'top bottom', 'bottom bottom', (p) => { at.earth = calm && p > 0
 const walk = $('#walk')
 function step(p) {
   const w = walk.offsetWidth, h = walk.offsetHeight, x = Math.max(0, w - innerWidth), y = Math.max(0, h - innerHeight)
-  const t = calm ? 1 : ease(clamp((p - 0.2) / 0.7))
+  const t = calm ? 0 : ease(clamp((p - 0.4) / 0.55))
   walk.style.transform = `translate3d(${-x * mix(0.3, 0.86, t)}px, ${-y * mix(0, 0.42, t)}px, 0)`
 }
 track('.landing', 'top bottom', 'bottom bottom', (p) => { at.landing = p; step(p); root.classList.toggle('silent', at.earth > 0 && p === 0) })
 gsap.fromTo('.landing .pin', { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { trigger: '.landing', start: 'top 60%', end: 'top top', scrub: true } })
-gsap.fromTo('.step', { opacity: 1 }, { opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.landing', start: '45% bottom', end: '62% bottom', scrub: true } })
+gsap.fromTo('.step', { opacity: 1 }, { opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.landing', start: '40% bottom', end: '50% bottom', scrub: true } })
 track('.sites', 'top 70%', 'top top', (p) => { if (p > 0 && at.sites === 0) turn.lon = turn.lat = turn.vx = turn.vy = 0; if (p === 0 && at.sites > 0) turn.lon = turn.lat = 0; at.sites = p; root.classList.toggle('landed', p > 0) })
 ScrollTrigger.create({ trigger: '.sites', start: 'top top', end: 'bottom top', onUpdate: (s) => { at.past = (s.scroll() - s.start) / innerHeight }, onRefresh: (s) => { at.past = Math.max(0, (s.scroll() - s.start) / innerHeight) } })
 if (lenis) $$('a[href^="#"]').forEach((l) => l.addEventListener('click', (e) => { e.preventDefault(); const t = $(l.getAttribute('href')); lenis.scrollTo(t, { immediate: true, force: true }); if (t.id === 'sites') t.focus({ preventScroll: true }) }))
