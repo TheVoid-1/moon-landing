@@ -87,7 +87,7 @@ if (want('global')) {
   await loadDem()
   for (const [dir, w, tw, th, q] of [['g2', 2048, 2048, 1024, 70], ['g4', 4096, 2048, 2048, 72], ['g8', 8192, 2048, 2048, 76]]) {
     const { data, info } = await colour(w, w / 2)
-    if (w === 2048) await sharp(data, { raw: info }).resize(1024, 512).webp({ quality: 88 }).toFile(`${OUT}/tint.webp`)
+    if (w === 2048) await sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } }).resize(1024, 512).webp({ quality: 92, smartSubsample: true }).toFile(`${OUT}/tint.webp`)
     await tiles(dir, 'a', toLum(data, info.channels), w, w / 2, tw, th, q)
     const [nx, ny] = slopes(w, w / 2, -180, 90, w / 360)
     await tiles(dir, 'x', nx, w, w / 2, tw, th, 62); await tiles(dir, 'y', ny, w, w / 2, tw, th, 62)
@@ -158,6 +158,9 @@ if (want('photos')) {
   const P = 'https://images-assets.nasa.gov/image/'
   const e = await get('art002e021278.jpg', P + 'art002e021278/art002e021278~orig.jpg'), a = await get('as11-40-5874.jpg', P + 'as11-40-5874/as11-40-5874~orig.jpg')
   mkdirSync('public/photo', { recursive: true })
+  // The Apollo film scan has a dark green sky. Take that cast out of the shadows only, fading to nothing by level 110.
+  const { data: px, info: pi } = await sharp(a).removeAlpha().raw().toBuffer({ resolveWithObject: true }), cast = [14, 28, 23]
+  for (let i = 0; i < px.length; i++) px[i] = Math.max(0, px[i] - cast[i % 3] * Math.max(0, 1 - px[i] / 110) * 1.3)
   for (const [n, f, ws, q] of [['earthset', e, [5568, 3840, 2560, 1600], 88], ['tranquility', a, [3922, 2560, 1600, 1100], 84]])
-    for (const w of ws) { const i = await sharp(f).resize({ width: w, withoutEnlargement: true }).webp({ quality: q, effort: 5, smartSubsample: true }).toFile(`public/photo/${n}-${w}.webp`); log(n, i.width, i.height, (i.size / 1e6).toFixed(2)) }
+    for (const w of ws) { const i = await (f === a ? sharp(px, { raw: { width: pi.width, height: pi.height, channels: 3 } }) : sharp(f)).resize({ width: w, withoutEnlargement: true }).webp({ quality: q, effort: 5, smartSubsample: true }).toFile(`public/photo/${n}-${w}.webp`); log(n, i.width, i.height, (i.size / 1e6).toFixed(2)) }
 }

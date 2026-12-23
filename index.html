@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sixthweight: the Moon is open</title>
+<meta name="description" content="A flight to the Moon in real time, built on NASA colour and elevation data. Sixthweight is a fictional company and this is a portfolio piece.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="The Moon is open">
+<meta property="og:description" content="Fly low over Copernicus, cross into night, watch the Earth appear.">
+<link rel="icon" href="/icon.png">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/federo.woff2" crossorigin>
+</head>
+<body>
+<a class="skip" href="#sites">Skip the flight</a>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="mark" href="#top">Sixthweight</a>
+  <a class="go" href="#sites">Choose a landing site</a>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="h1">
+    <div class="drag" id="drag" tabindex="0" role="application" aria-label="The Moon. Drag, or use the arrow keys, to turn it."></div>
+    <h1 id="h1">The Moon<br>is open</h1>
+    <p class="lede">Sixthweight flies people there and back. The company is fictional. The Moon is not.</p>
+    <p class="hint">Drag to turn it. Scroll to leave.</p>
+  </section>
+
+  <section class="flight" aria-label="The flight">
+    <div class="pin">
+      <div class="say"><h2>Three days<br>to get there</h2><p>Apollo 11 needed 76 hours to reach lunar orbit.</p></div>
+      <div class="say"><h2>Copernicus, 93 kilometres across</h2><p>From orbit you cross it in under a minute.</p></div>
+      <div class="say"><h2>Dawn moves at 15 kilometres an hour</h2><p>That is its pace at the equator. On a bicycle you could stay ahead of it.</p></div>
+      <div class="say"><h2>Night here lasts two weeks</h2></div>
+    </div>
+  </section>
+
+  <section class="earth" aria-label="Earth beyond the lunar horizon">
+    <img class="still-img" alt="Earth, half hidden behind the cratered horizon of the Moon" loading="lazy" src="/photo/earthset-2560.webp">
+  </section>
+
+  <section class="landing" aria-labelledby="h-land">
+    <div class="pin">
+      <img id="walk" alt="An astronaut in a white spacesuit stands beside the United States flag on grey lunar soil covered in bootprints" loading="lazy" decoding="async" src="/photo/tranquility-1600.webp" srcset="/photo/tranquility-1100.webp 1100w, /photo/tranquility-1600.webp 1600w, /photo/tranquility-2560.webp 2560w, /photo/tranquility-3922.webp 3922w" sizes="max(100vw, 101vh)">
+      <div class="step"><h2 id="h-land">Step out</h2><p>You weigh a sixth of what you did at home.</p></div>
+      <p class="credit">Buzz Aldrin at Tranquility Base, July 1969. Photograph by Neil Armstrong, NASA.</p>
+    </div>
+  </section>
+
+  <section class="sites" id="sites" aria-labelledby="h-sites" tabindex="-1">
+    <div class="drag" id="drag2" aria-hidden="true"></div>
+    <div id="pins"></div>
+    <form id="book" autocomplete="off" novalidate>
+      <h2 id="h-sites">Where would you like to land?</h2>
+      <fieldset id="list"><legend class="vh">Landing site</legend></fieldset>
+      <div class="about" aria-live="polite"><p id="coord"></p><p id="fact"></p></div>
+      <div class="reserve">
+        <label for="name">Name on the ticket</label>
+        <input id="name" name="name" maxlength="28" aria-describedby="err">
+        <button type="submit">Reserve a ticket</button>
+        <p id="err" role="alert"></p>
+      </div>
+    </form>
+    <div id="done" hidden>
+      <article class="ticket" id="ticket" tabindex="-1" aria-label="Your ticket">
+        <canvas id="view" aria-hidden="true"></canvas>
+        <div class="face">
+          <p class="who" id="t-name"></p>
+          <p class="where">Earth to <span id="t-site"></span></p>
+          <p class="pos" id="t-pos"></p>
+          <p class="void">Not valid for travel. Sixthweight is a fictional company, and this ticket exists only on your screen.</p>
+        </div>
+      </article>
+      <button type="button" id="again">Choose another site</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Sixthweight is a fictional company made for a portfolio. It sells nothing, and this page sends nothing you type.</p>
+  <p>Moon colour and elevation: NASA’s Scientific Visualization Studio, from LRO’s LROC and LOLA instruments, and SLDEM2015 by the LOLA and Kaguya teams. Photographs: NASA, art002e021278 (Artemis II, April 2026) and AS11-40-5874 (Apollo 11, July 1969). NASA does not endorse this page and has no connection with it.</p>
+</footer>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
