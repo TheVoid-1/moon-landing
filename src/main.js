@@ -164,7 +164,7 @@ track('.landing', 'top bottom', 'bottom bottom', (p) => { at.landing = p; step(p
 gsap.fromTo('.landing .pin', { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { trigger: '.landing', start: 'top 60%', end: 'top top', scrub: true } })
 gsap.fromTo('.step', { opacity: 1 }, { opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.landing', start: '40% bottom', end: '50% bottom', scrub: true } })
 track('.sites', 'top 70%', 'top top', (p) => { if (p > 0 && at.sites === 0) turn.lon = turn.lat = turn.vx = turn.vy = 0; if (p === 0 && at.sites > 0) turn.lon = turn.lat = 0; at.sites = p; root.classList.toggle('landed', p > 0) })
-ScrollTrigger.create({ trigger: '.sites', start: 'top top', end: 'bottom top', onUpdate: (s) => { at.past = (s.scroll() - s.start) / innerHeight }, onRefresh: (s) => { at.past = Math.max(0, (s.scroll() - s.start) / innerHeight) } })
+ScrollTrigger.create({ trigger: '.sites', start: 'top top', end: 'bottom top', onUpdate: (s) => { at.past = Math.max(0, (s.scroll() - s.start) / innerHeight); root.classList.toggle('past', at.past > 0.04) }, onRefresh: (s) => { at.past = Math.max(0, (s.scroll() - s.start) / innerHeight) } })
 if (lenis) $$('a[href^="#"]').forEach((l) => l.addEventListener('click', (e) => { e.preventDefault(); const t = $(l.getAttribute('href')); lenis.scrollTo(t, { immediate: true, force: true }); if (t.id === 'sites') t.focus({ preventScroll: true }) }))
 
 // ---------- landing sites ----------

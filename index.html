@@ -52,14 +52,14 @@
   <section class="sites" id="sites" aria-labelledby="h-sites" tabindex="-1">
     <div class="drag" id="drag2" aria-hidden="true"></div>
     <div id="pins"></div>
-    <form id="book" autocomplete="off" novalidate>
+    <form id="book" novalidate>
       <h2 id="h-sites">Where would you like to land?</h2>
       <fieldset id="list"><legend class="vh">Landing site</legend></fieldset>
       <div class="about" aria-live="polite"><p id="coord"></p><p id="fact"></p></div>
       <div class="reserve">
-        <label for="name">Name on the ticket</label>
-        <input id="name" name="name" maxlength="28" aria-describedby="err">
-        <button type="submit">Reserve a ticket</button>
+        <label for="name">Name on your ticket</label>
+        <input id="name" name="name" maxlength="40" autocomplete="name" aria-describedby="err">
+        <button type="submit">Reserve</button>
         <p id="err" role="alert"></p>
       </div>
     </form>
