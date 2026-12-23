@@ -37,9 +37,8 @@ const path = () => {
       : { p: 0.2, lon: -21, lat: 1, alt: 0.62, tilt: 10, az: -4, fov: 34, sx: 0.2, sy: 0, exposure: 3.8, land: 1 },
     { p: 0.36, lon: -12.5, lat: 3.2, alt: 0.085, tilt: t - 6, az: -8, fov: f, sx: 0, sy: 0, exposure: 3.6, land: 1 },
     { p: 0.55, lon: -20, lat: 3.6, alt: 0.06, tilt: t, az: -2, fov: f, sx: 0, sy: 0, exposure: 4.6, land: 1 },
-    { p: 0.75, lon: -28, lat: 5, alt: 0.055, tilt: t + 2, az: -4, fov: f, sx: 0, sy: 0, exposure: 10, land: 1 },
-    { p: 0.92, lon: -38, lat: 7, alt: 0.06, tilt: t + 4, az: -30, fov: f, sx: 0, sy: 0, exposure: 10, land: 1 },
-    { p: 1, lon: -41, lat: 8, alt: 0.062, tilt: t + 4, az: -34, fov: f, sx: 0, sy: 0, exposure: 0, land: 1 }
+    { p: 0.8, lon: -28, lat: 5, alt: 0.055, tilt: t + 2, az: -4, fov: f, sx: 0, sy: 0, exposure: 10, land: 1 },
+    { p: 1, lon: -37, lat: 7, alt: 0.06, tilt: t + 4, az: -22, fov: f, sx: 0, sy: 0, exposure: 10, land: 1 }
   ]
 }
 let keys = path()
@@ -67,7 +66,7 @@ function along(p, out) {
 const turn = { lon: 0, lat: 0, vx: 0, vy: 0 }     // the visitor's drag, relative to the current view
 const goal = { lon: 12, lat: 8, near: 0 }          // where the site picker is looking
 const seen = { lon: 12, lat: 8, near: 0 }
-const at = { flight: 0, earth: 0, landing: 0, sites: 0, past: 0 } // past: how far the picker has scrolled, in screens
+const at = { flight: 0, earth: 0, landing: 0, sites: 0, past: -1 } // past: scroll beyond the top of the picker, in screens
 const sunFixed = dir(59, 0)
 const a = new THREE.Vector3(), m = new THREE.Matrix4()
 const frame = (lon, lat) => { const u = dir(lon, lat), e = new THREE.Vector3(Math.cos((lon * Math.PI) / 180), 0, -Math.sin((lon * Math.PI) / 180)); return m.clone().makeBasis(e, new THREE.Vector3().crossVectors(u, e), u) }
@@ -79,13 +78,16 @@ function compose() {
   Object.assign(v, { earth: 0, rise: 0, ground: 0, zoom: 1 })
   moon.sun.copy(sunFixed)
   if (at.sites > 0) {
-    const t = tall(), H = innerWidth > 1100
+    // The Moon belongs to its section: it fits inside it and scrolls with it, so nothing ever cuts it.
+    const t = tall(), w = innerWidth, h = innerHeight, k = h / moon.h
+    const size = (t ? Math.min((0.9 * w) / h, 0.5) : Math.min(0.92, (0.58 * w) / h)) * k
+    const far = 1 / Math.sin(Math.atan(size * Math.tan(Math.PI / 12))) - 1
     const lat = clamp(seen.lat + turn.lat, -78, 78), lon = seen.lon + turn.lon
-    Object.assign(v, { lon, lat, alt: mix(t ? 6.4 : 2.7, t ? 4 : 1.75, seen.near), tilt: 0, az: 0, fov: 30, sx: t ? 0 : H ? 0.2 : 0.16, sy: t ? 0.17 + at.past : 0, exposure: 2 * ease(clamp(at.sites * 1.6)), land: 0 })
+    Object.assign(v, { lon, lat, alt: mix(far, t ? 4 : 1.75, seen.near), tilt: 0, az: 0, fov: 30, sx: t ? 0 : 0.2, sy: 0.5 - ((t ? 0.31 : 0.5) - at.past) * k, exposure: 2, land: 0 })
     moon.sun.copy(sunFrom(0, 0, lon, lat, dir(-52, 24)))
   } else if (at.earth > 0) {
     const e = at.earth
-    Object.assign(v, { earth: 1, rise: ease(clamp(e / 0.42)), ground: ease(clamp((e - 0.4) / 0.4)), zoom: mix(1.05, 1, ease(e)), exposure: 0 })
+    Object.assign(v, { earth: 1, rise: 0.1 + 0.9 * ease(clamp(e / 0.42)), ground: ease(clamp((e - 0.4) / 0.4)), zoom: mix(1.05, 1, ease(e)), exposure: 0 })
   } else {
     along(at.flight, v)
     const k = 1 - ease(clamp(at.flight / 0.14)), lon = v.lon, lat = v.lat
@@ -97,6 +99,7 @@ function compose() {
 }
 
 // ---------- loop: draws only when something moved ----------
+let top = 1e9, held = false                       // top: where the picker starts on the page
 let last = 0, still = 0, prev = ''
 function tick(now) {
   if (!moon) return
@@ -104,6 +107,8 @@ function tick(now) {
   if (!drag.on) { turn.lon += turn.vx * dt; turn.lat = clamp(turn.lat + turn.vy * dt, -70, 70); const f = calm ? 0 : Math.pow(0.995, dt); turn.vx *= f; turn.vy *= f; if (Math.abs(turn.vx) + Math.abs(turn.vy) < 2e-4) turn.vx = turn.vy = 0 }
   const s = calm ? 1 : 1 - Math.pow(0.996, dt)
   for (const k in goal) { seen[k] += (goal[k] - seen[k]) * s; if (Math.abs(goal[k] - seen[k]) < 1e-3) seen[k] = goal[k] }
+  if (!held) at.past = (scrollY - top) / innerHeight
+  root.classList.toggle('landed', at.past > -0.98); root.classList.toggle('near', at.sites > 0)
   compose()
   const sig = names.map((k) => moon.view[k].toFixed(5)).join() + [moon.view.earth, moon.view.rise, moon.view.ground, moon.view.zoom].map((x) => x.toFixed(4)).join()
   if (sig !== prev) {
@@ -142,8 +147,8 @@ if (!calm) {
   gsap.ticker.lagSmoothing(0)
 }
 const says = $$('.flight .say')
-const span = [[0.1, 0.255], [0.42, 0.6], [0.65, 0.8], [0.86, 0.975]]
-const stops = [0, 0.2, 0.5, 0.75, 1]                 // with reduced motion the flight is a set of stills
+const span = [[0.1, 0.255], [0.42, 0.6], [0.67, 0.84], [0.88, 0.99]]
+const stops = [0, 0.2, 0.5, 0.78, 1]                 // with reduced motion the flight is a set of stills
 function words(p) {
   says.forEach((el, i) => {
     const [s, e] = span[i], o = clamp(Math.min((p - s) / 0.03, (e - p) / 0.03))
@@ -163,8 +168,7 @@ function step(p) {
 track('.landing', 'top bottom', 'bottom bottom', (p) => { at.landing = p; step(p); root.classList.toggle('silent', at.earth > 0 && p === 0) })
 gsap.fromTo('.landing .pin', { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { trigger: '.landing', start: 'top 60%', end: 'top top', scrub: true } })
 gsap.fromTo('.step', { opacity: 1 }, { opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '.landing', start: '40% bottom', end: '50% bottom', scrub: true } })
-track('.sites', 'top 70%', 'top top', (p) => { if (p > 0 && at.sites === 0) turn.lon = turn.lat = turn.vx = turn.vy = 0; if (p === 0 && at.sites > 0) turn.lon = turn.lat = 0; at.sites = p; root.classList.toggle('landed', p > 0) })
-ScrollTrigger.create({ trigger: '.sites', start: 'top top', end: 'bottom top', onUpdate: (s) => { at.past = Math.max(0, (s.scroll() - s.start) / innerHeight); root.classList.toggle('past', at.past > 0.04) }, onRefresh: (s) => { at.past = Math.max(0, (s.scroll() - s.start) / innerHeight) } })
+track('.sites', 'top bottom', 'bottom top', (p) => { if (p > 0 !== at.sites > 0) turn.lon = turn.lat = turn.vx = turn.vy = 0; at.sites = p })
 if (lenis) $$('a[href^="#"]').forEach((l) => l.addEventListener('click', (e) => { e.preventDefault(); const t = $(l.getAttribute('href')); lenis.scrollTo(t, { immediate: true, force: true }); if (t.id === 'sites') t.focus({ preventScroll: true }) }))
 
 // ---------- landing sites ----------
@@ -189,7 +193,7 @@ function choose(s) {
 }
 list.addEventListener('change', (e) => choose(SITES.find((s) => s.id === e.target.value)))
 function pins() {
-  const on = at.sites > 0.6
+  const on = at.sites > 0
   pinBox.style.visibility = on ? 'visible' : 'hidden'
   if (!on) return
   for (const s of SITES) {
@@ -220,7 +224,7 @@ form.addEventListener('submit', (e) => {
   $('#t-name').textContent = n; $('#t-site').textContent = site.name; $('#t-pos').textContent = coords(site)
   goal.near = 1; turn.lon = turn.lat = 0; Object.assign(seen, goal)
   form.hidden = true; done.hidden = false; root.classList.add('ticketed')
-  at.past = 0; picture()
+  held = true; at.past = 0; picture(); held = false
   if (tall()) { const y = $('#sites').offsetTop; lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y) }
   ScrollTrigger.refresh(); $('#ticket').focus({ preventScroll: true })
   if (!calm) gsap.fromTo('#ticket', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.9, ease: 'power3.inOut', clearProps: 'clipPath' })
@@ -234,8 +238,9 @@ function fit() {
   const cover = Math.max(innerWidth, (innerHeight * 3922) / 3882 * 1.01), own = 3922 / devicePixelRatio
   walk.style.width = Math.min(cover, own) + 'px'
   if (moon) moon.resize()
-  step(at.landing)
+  step(at.landing); top = $('#sites').offsetTop
 }
+ScrollTrigger.addEventListener('refresh', () => { top = $('#sites').offsetTop })
 addEventListener('resize', fit)
 walk.addEventListener('load', () => step(at.landing))
 fit()
