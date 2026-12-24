@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import { Moon, dir } from './moon.js'
+import { hurry } from './tiles.js'
 import { SITES, coords } from './sites.js'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -68,10 +69,10 @@ const goal = { lon: 12, lat: 8, near: 0 }          // where the site picker is l
 const seen = { lon: 12, lat: 8, near: 0 }
 const at = { flight: 0, earth: 0, landing: 0, sites: 0, past: -1 } // past: scroll beyond the top of the picker, in screens
 const sunFixed = dir(59, 0)
-const a = new THREE.Vector3(), m = new THREE.Matrix4()
-const frame = (lon, lat) => { const u = dir(lon, lat), e = new THREE.Vector3(Math.cos((lon * Math.PI) / 180), 0, -Math.sin((lon * Math.PI) / 180)); return m.clone().makeBasis(e, new THREE.Vector3().crossVectors(u, e), u) }
+const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), from = new THREE.Matrix4(), to = new THREE.Matrix4(), siteSun = dir(-52, 24)
+const frame = (m, lon, lat) => { dir(lon, lat, Z); X.set(Math.cos((lon * Math.PI) / 180), 0, -Math.sin((lon * Math.PI) / 180)); return m.makeBasis(X, Y.crossVectors(Z, X), Z) }
 // The Sun stays put while the Moon turns: carry its direction from one camera frame to another.
-function sunFrom(lon0, lat0, lon1, lat1, sun) { return a.copy(sun).applyMatrix4(frame(lon0, lat0).invert()).applyMatrix4(frame(lon1, lat1)).clone() }
+function sunFrom(lon0, lat0, lon1, lat1, sun) { moon.sun.copy(sun).applyMatrix4(frame(from, lon0, lat0).invert()).applyMatrix4(frame(to, lon1, lat1)) }
 
 function compose() {
   const v = moon.view
@@ -84,7 +85,7 @@ function compose() {
     const far = 1 / Math.sin(Math.atan(size * Math.tan(Math.PI / 12))) - 1
     const lat = clamp(seen.lat + turn.lat, -78, 78), lon = seen.lon + turn.lon
     Object.assign(v, { lon, lat, alt: mix(far, t ? 4 : 1.75, seen.near), tilt: 0, az: 0, fov: 30, sx: t ? 0 : 0.2, sy: 0.5 - ((t ? 0.31 : 0.5) - at.past) * k, exposure: 2, land: 0 })
-    moon.sun.copy(sunFrom(0, 0, lon, lat, dir(-52, 24)))
+    sunFrom(0, 0, lon, lat, siteSun)
   } else if (at.earth > 0) {
     const e = at.earth
     Object.assign(v, { earth: 1, rise: 0.1 + 0.9 * ease(clamp(e / 0.42)), ground: ease(clamp((e - 0.4) / 0.4)), zoom: mix(1.05, 1, ease(e)), exposure: 0 })
@@ -92,7 +93,7 @@ function compose() {
     along(at.flight, v)
     const k = 1 - ease(clamp(at.flight / 0.14)), lon = v.lon, lat = v.lat
     v.lon += turn.lon * k; v.lat = clamp(v.lat + turn.lat * k, -80, 80)
-    moon.sun.copy(sunFrom(lon, lat, v.lon, v.lat, sunFixed))
+    sunFrom(lon, lat, v.lon, v.lat, sunFixed)
     v.land *= k > 0 && (turn.lon || turn.lat) ? 1 - k : 1
   }
   if (moon.globeU) moon.globeU.relief.value = at.sites > 0 ? 1.25 : mix(1.25, 1, clamp(at.flight / 0.15))
@@ -100,7 +101,8 @@ function compose() {
 
 // ---------- loop: draws only when something moved ----------
 let top = 1e9, held = false                       // top: where the picker starts on the page
-let last = 0, still = 0, prev = ''
+const shown = [...names, 'earth', 'rise', 'ground', 'zoom'], prev = new Float64Array(shown.length)
+let last = 0
 function tick(now) {
   if (!moon) return
   const dt = Math.min(50, now - last); last = now
@@ -110,11 +112,11 @@ function tick(now) {
   if (!held) at.past = (scrollY - top) / innerHeight
   root.classList.toggle('landed', at.past > -0.98); root.classList.toggle('near', at.sites > 0)
   compose()
-  const sig = names.map((k) => moon.view[k].toFixed(5)).join() + [moon.view.earth, moon.view.rise, moon.view.ground, moon.view.zoom].map((x) => x.toFixed(4)).join()
-  if (sig !== prev) {
-    prev = sig; still = 0; moon.dirty = true
-    if (dt < 50) { moon.slow = moon.slow * 0.9 + dt * 0.1; if (moon.slow > 24 && moon.scale > 0.55) { moon.scale *= 0.82; moon.slow = 12; moon.resize() } }
-  } else if (moon.scale < 1 && (still += dt) > 180) { moon.scale = 1; moon.resize() } // full resolution whenever the view rests
+  let moved = false
+  shown.forEach((k, i) => { if (Math.abs(moon.view[k] - prev[i]) > 1e-5) { moved = true; prev[i] = moon.view[k] } })
+  if (moved) moon.dirty = true
+  hurry(!moved, moon.view.earth > 0 ? 'earth' : moon.view.land > 0 ? 'land' : 'globe')
+  moon.settle(dt)
   if (moon.dirty) { moon.dirty = false; moon.render(); pins() }
 }
 
@@ -199,7 +201,7 @@ function pins() {
   for (const s of SITES) {
     const p = moon.project(s.lon, s.lat)
     s.pin.style.transform = `translate(${p.x}px, ${p.y}px)`
-    s.pin.classList.toggle('flip', p.x + s.pin.offsetWidth + 24 > innerWidth); s.pin.classList.toggle('off', !p.facing); s.pin.classList.toggle('on', s === site)
+    s.pin.classList.toggle('flip', p.x + (s.wide ||= s.pin.offsetWidth) + 24 > innerWidth); s.pin.classList.toggle('off', !p.facing); s.pin.classList.toggle('on', s === site)
   }
 }
 choose(site); Object.assign(seen, goal)
@@ -208,8 +210,7 @@ choose(site); Object.assign(seen, goal)
 const form = $('#book'), done = $('#done')
 function picture() {
   if (!moon?.scene) return
-  const c = $('#view'), k = devicePixelRatio, w = (c.width = Math.round(c.clientWidth * k)), h = (c.height = Math.round(c.clientHeight * k))
-  if (moon.scale !== 1) { moon.scale = 1; moon.resize() }
+  const c = $('#view'), k = moon.ratio(), w = (c.width = Math.round(c.clientWidth * k)), h = (c.height = Math.round(c.clientHeight * k))
   compose(); moon.render()
   const p = moon.project(site.lon, site.lat), W = canvas.width, H = canvas.height
   const x = clamp(p.x * k - w / 2, 0, W - w), y = clamp(p.y * k - h / 2, 0, H - h)
@@ -238,6 +239,7 @@ function fit() {
   const cover = Math.max(innerWidth, (innerHeight * 3922) / 3882 * 1.01), own = 3922 / devicePixelRatio
   walk.style.width = Math.min(cover, own) + 'px'
   if (moon) moon.resize()
+  for (const s of SITES) s.wide = 0
   step(at.landing); top = $('#sites').offsetTop
 }
 ScrollTrigger.addEventListener('refresh', () => { top = $('#sites').offsetTop })
@@ -249,5 +251,6 @@ if (moon) {
   moon.start().then(() => { moon.dirty = true; root.classList.add('lit') }).catch((e) => { console.warn(e.message); root.classList.add('still') })
   gsap.ticker.add((t) => tick(t * 1000))
 }
-document.fonts.ready.then(() => { root.classList.add('typed'); ScrollTrigger.refresh() })
+document.fonts.ready.then(() => { root.classList.add('typed'); for (const s of SITES) s.wide = 0; ScrollTrigger.refresh() })
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('inspect')) window.__moon = { moon, SITES, choose, at, turn, seen, goal, lenis }
+if (moon && new URLSearchParams(location.search).has('fps')) import('./fps.js').then((f) => f.show(moon))

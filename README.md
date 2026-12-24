@@ -22,7 +22,8 @@ Everything the site needs is in the repository. `dist/` is a plain static site: 
 - `src/tiles.js` uploads map tiles as one-byte-per-pixel textures.
 - Three detail levels are chosen from screen size, memory and the GPU's texture limit. Force one with `?detail=light`, `middle` or `full`.
 - A 2048 px Moon shows first; sharper maps replace it as they arrive.
-- The canvas redraws only when something moves. If frames are slow it lowers resolution during movement and restores it at rest.
+- The canvas redraws only when something moves. Its resolution never drops during movement. Maps load in small pieces, the ones on screen first.
+- Add `?fps=1` for a readout of frame time, resolution, detail level and graphics card.
 - Reduced motion swaps the flight for still views. Without WebGL the page uses stills rendered from the same scene.
 
 ## Rebuild the images
